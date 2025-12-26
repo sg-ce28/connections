@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cybersecurity Word Grouping</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts - Roboto for a clean, modern look -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #f0f4f8; /* Light blue-gray background */
+        }
+        .word-item {
+            @apply bg-blue-500 text-white px-4 py-2 rounded-lg cursor-pointer select-none shadow-md;
+            transition: transform 0.1s ease-in-out, background-color 0.1s ease-in-out;
+        }
+        .word-item:hover {
+            transform: translateY(-2px);
+            @apply bg-blue-600;
+        }
+        .word-item.selected {
+            @apply ring-4 ring-blue-300 transform scale-105;
+        }
+        .word-item.placed {
+            @apply bg-blue-400 text-gray-800 cursor-default shadow-sm;
+        }
+        .category-box {
+            @apply bg-white p-6 rounded-xl shadow-lg border-2 border-dashed border-gray-300 min-h-[150px];
+            transition: border-color 0.2s ease-in-out;
+        }
+        .category-box.active-drop {
+            @apply border-blue-500 bg-blue-50;
+        }
+        .message-box {
+            @apply p-4 rounded-lg text-center font-semibold mt-6;
+            display: none;
+        }
+        .message-box.show {
+            display: block;
+        }
+        .message-box.success {
+            @apply bg-green-100 text-green-800 border-l-4 border-green-500;
+        }
+        .message-box.error {
+            @apply bg-red-100 text-red-800 border-l-4 border-red-500;
+        }
+        .message-box.info {
+            @apply bg-blue-100 text-blue-800 border-l-4 border-blue-500;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex flex-col items-center py-12 px-6 min-h-screen">
+    <div class="max-w-4xl w-full">
+        <h1 class="text-5xl font-extrabold text-center text-gray-800 mb-8">
+            Cybersecurity Grouping Challenge
+        </h1>
+        <p class="text-gray-600 text-center mb-10 leading-relaxed text-lg mx-auto">
+            Click a word from the "Words to Group" section, then click one of the category boxes below to place it. Group all words correctly!
+        </p>
+
+        <div class="bg-gray-50 p-6 rounded-xl shadow-md mb-10 border border-gray-200">
+            <h2 class="text-2xl font-bold text-gray-700 mb-4 text-center">Words to Group</h2>
+            <div id="wordPool" class="flex flex-wrap justify-center gap-4">
+                <!-- Words will be dynamically loaded here -->
+            </div>
+        </div>
+
+        <div class="bg-gray-50 p-6 rounded-xl shadow-md mb-10 border border-gray-200">
+            <h2 class="text-2xl font-bold text-gray-700 mb-4 text-center">Categories</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div id="category-1" class="category-box" data-category="Category 1">
+                    <h3 class="text-xl font-bold text-red-700 mb-3 text-center">Category 1</h3>
+                    <div class="flex flex-wrap gap-2 justify-center"></div>
+                </div>
+                <div id="category-2" class="category-box" data-category="Category 2">
+                    <h3 class="text-xl font-bold text-green-700 mb-3 text-center">Category 2</h3>
+                    <div class="flex flex-wrap gap-2 justify-center"></div>
+                </div>
+                <div id="category-3" class="category-box" data-category="Category 3">
+                    <h3 class="text-xl font-bold text-blue-700 mb-3 text-center">Category 3</h3>
+                    <div class="flex flex-wrap gap-2 justify-center"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex justify-center space-x-4">
+            <button
+                id="checkButton"
+                class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg shadow-md hover:shadow-lg transition duration-300 ease-in-out transform hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-75 text-lg"
+            >
+                Check My Groups
+            </button>
+            <button
+                id="resetButton"
+                class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 px-8 rounded-lg shadow-md hover:shadow-lg transition duration-300 ease-in-out transform hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-opacity-75 text-lg"
+            >
+                Reset Game
+            </button>
+        </div>
+
+        <div id="feedbackMessage" class="message-box">
+            <!-- Feedback messages will appear here -->
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Define the words and their correct groups (using 'group' property)
+            const allWords = [
+                { text: 'Baiting', group: 'GroupA' },
+                { text: 'Payload', group: 'GroupA' },
+                { text: 'HostageWare', group: 'GroupA' },
+                { text: 'Floodgate', group: 'GroupA' },
+                { text: 'Unseen Flaw', group: 'GroupA' },
+                { text: 'Database Breach', group: 'GroupA' },
+
+                { text: 'Perimeter Guard', group: 'GroupB' },
+                { text: 'Ciphering', group: 'GroupB' },
+                { text: 'Digital Sentry', group: 'GroupB' },
+                { text: 'Layered Access', group: 'GroupB' },
+                { text: 'Vulnerability Fix', group: 'GroupB' },
+                { text: 'Tunneling', group: 'GroupB' },
+
+                { text: 'Weak Point', group: 'GroupC' },
+                { text: 'Adversary', group: 'GroupC' },
+                { text: 'Exposure', group: 'GroupC' },
+                { text: 'Identity Check', group: 'GroupC' },
+                { text: 'Privilege Grant', group: 'GroupC' },
+                { text: 'Crisis Protocol', group: 'GroupC' }
+            ];
+
+            let wordsInPlay = []; // Array to hold words currently in the pool
+            let userAssignments = {}; // Object to store user's current assignments: { wordId: 'Category Name' }
+            let selectedWordElement = null; // Stores the currently selected word div
+
+            const wordPool = document.getElementById('wordPool');
+            const categoryBoxes = document.querySelectorAll('.category-box'); // These are Category 1, 2, 3
+            const checkButton = document.getElementById('checkButton');
+            const resetButton = document.getElementById('resetButton');
+            const feedbackMessage = document.getElementById('feedbackMessage');
+
+            // Function to shuffle an array (Fisher-Yates algorithm)
+            function shuffleArray(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+            }
+
+            // Function to initialize or reset the game
+            function initializeGame() {
+                // Clear previous words and assignments
+                wordPool.innerHTML = '';
+                categoryBoxes.forEach(box => {
+                    box.querySelector('div').innerHTML = ''; // Clear words inside category boxes
+                    box.classList.remove('active-drop'); // Remove active styling
+                });
+                userAssignments = {};
+                selectedWordElement = null;
+                feedbackMessage.classList.remove('show', 'success', 'error', 'info');
+
+                // Create a copy of allWords and shuffle it
+                wordsInPlay = [...allWords];
+                shuffleArray(wordsInPlay);
+
+                // Populate the word pool
+                wordsInPlay.forEach((wordData, index) => {
+                    const wordDiv = document.createElement('div');
+                    wordDiv.id = `word-${index}`; // Assign a unique ID
+                    wordDiv.classList.add('word-item');
+                    wordDiv.textContent = wordData.text;
+                    wordDiv.dataset.correctGroup = wordData.group; // Store correct group
+                    wordDiv.addEventListener('click', handleWordClick);
+                    wordPool.appendChild(wordDiv);
+                });
+
+                showFeedback("Group the words into their correct cybersecurity categories!", 'info');
+            }
+
+            // Handle clicking on a word in the pool
+            function handleWordClick(event) {
+                // Deselect previously selected word
+                if (selectedWordElement) {
+                    selectedWordElement.classList.remove('selected');
+                }
+
+                // Select the new word
+                selectedWordElement = event.target;
+                selectedWordElement.classList.add('selected');
+
+                // Highlight category boxes for potential drop
+                categoryBoxes.forEach(box => {
+                    box.classList.add('active-drop');
+                });
+                feedbackMessage.classList.remove('show'); // Hide feedback when new word is selected
+            }
+
+            // Handle clicking on a category box to place a word
+            categoryBoxes.forEach(box => {
+                box.addEventListener('click', (event) => {
+                    if (selectedWordElement) {
+                        const categoryDiv = event.currentTarget; // Ensure we get the category box itself
+                        const categoryName = categoryDiv.dataset.category; // This is 'Category 1', 'Category 2', or 'Category 3'
+
+                        // Move the word from the pool to the category box
+                        categoryDiv.querySelector('div').appendChild(selectedWordElement);
+                        selectedWordElement.classList.remove('selected');
+                        selectedWordElement.classList.add('placed');
+                        selectedWordElement.removeEventListener('click', handleWordClick); // Make it non-clickable once placed
+
+                        // Store the user's assignment
+                        userAssignments[selectedWordElement.id] = categoryName;
+
+                        // Clear selection and remove drop highlights
+                        selectedWordElement = null;
+                        categoryBoxes.forEach(b => b.classList.remove('active-drop'));
+                    }
+                });
+            });
+
+            // Handle checking the user's groups
+            checkButton.addEventListener('click', () => {
+                // Ensure all words are placed
+                if (Object.keys(userAssignments).length !== allWords.length) {
+                    showFeedback("Please place all words into categories before checking!", 'error');
+                    return;
+                }
+
+                // 1. Build the correct sets of words
+                const correctGroups = {
+                    'GroupA': new Set(allWords.filter(w => w.group === 'GroupA').map(w => w.text)),
+                    'GroupB': new Set(allWords.filter(w => w.group === 'GroupB').map(w => w.text)),
+                    'GroupC': new Set(allWords.filter(w => w.group === 'GroupC').map(w => w.text))
+                };
+
+                // 2. Build the user's sets of words based on their placements
+                const userPlacedGroups = {
+                    'Category 1': new Set(),
+                    'Category 2': new Set(),
+                    'Category 3': new Set()
+                };
+
+                categoryBoxes.forEach(box => {
+                    const categoryName = box.dataset.category;
+                    box.querySelectorAll('.word-item.placed').forEach(wordElement => {
+                        userPlacedGroups[categoryName].add(wordElement.textContent);
+                    });
+                });
+
+                // 3. Compare user's groups against correct groups (allowing for permutation)
+                let allCorrect = true;
+                const correctGroupNames = ['GroupA', 'GroupB', 'GroupC'];
+                const userCategoryNames = ['Category 1', 'Category 2', 'Category 3'];
+
+                // Keep track of which correct groups have been matched to a user category
+                const matchedCorrectGroups = new Set();
+
+                userCategoryNames.forEach(userCatName => {
+                    const currentUserSet = userPlacedGroups[userCatName];
+                    let foundMatchForThisUserCat = false;
+
+                    for (const correctGroupName of correctGroupNames) {
+                        if (!matchedCorrectGroups.has(correctGroupName)) { // Only try to match with unmatched correct groups
+                            const currentCorrectSet = correctGroups[correctGroupName];
+
+                            // Check if the user's set exactly matches a correct set
+                            if (currentUserSet.size === currentCorrectSet.size &&
+                                [...currentUserSet].every(word => currentCorrectSet.has(word))) {
+
+                                // Match found! Mark all words in this user category as correct (green)
+                                const categoryBoxElement = document.getElementById(userCatName.toLowerCase().replace(' ', '-')); // Get the actual DOM box
+                                categoryBoxElement.querySelectorAll('.word-item.placed').forEach(wordElement => {
+                                    wordElement.classList.remove('bg-blue-400', 'text-gray-800', 'bg-red-500');
+                                    wordElement.classList.add('bg-green-500', 'text-white');
+                                });
+
+                                matchedCorrectGroups.add(correctGroupName); // Mark this correct group as matched
+                                foundMatchForThisUserCat = true;
+                                break; // Move to the next user category
+                            }
+                        }
+                    }
+
+                    if (!foundMatchForThisUserCat) {
+                        allCorrect = false;
+                        // If no match was found for this user category, mark its words as incorrect (red)
+                        const categoryBoxElement = document.getElementById(userCatName.toLowerCase().replace(' ', '-'));
+                        categoryBoxElement.querySelectorAll('.word-item.placed').forEach(wordElement => {
+                            wordElement.classList.remove('bg-blue-400', 'text-gray-800', 'bg-green-500');
+                            wordElement.classList.add('bg-red-500', 'text-white');
+                        });
+                    }
+                });
+
+                // Final check: ensure all correct groups were matched by some user category
+                if (matchedCorrectGroups.size !== correctGroupNames.length) {
+                    allCorrect = false;
+                }
+
+                if (allCorrect) {
+                    showFeedback("🎉 Congratulations! All words are grouped correctly!", 'success');
+                } else {
+                    showFeedback(`❌ Some groups are incorrect. Review the highlighted words!`, 'error');
+                }
+            });
+
+            // Handle resetting the game
+            resetButton.addEventListener('click', initializeGame);
+
+            // Initial game setup
+            initializeGame();
+
+            // Helper function to show feedback message
+            function showFeedback(message, type) {
+                feedbackMessage.textContent = message;
+                feedbackMessage.classList.remove('hidden', 'success', 'error', 'info');
+                feedbackMessage.classList.add('show', type);
+            }
+        });
+    </script>
+</body>
+</html>
